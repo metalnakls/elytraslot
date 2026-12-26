@@ -52,7 +52,7 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
     // While the cursor carries a stack over the slot, the carried stack is
     // already drawn there: the slot's own content stays hidden under it.
     let show_content = !(hovered && game.carried.is_some());
-    let held = elytra_slot::held();
+    let held = if game.remote.is_none() { elytra_slot::held() } else { None };
     if show_content {
         if let Some(stack) = held.as_ref().map(from_text) {
             game.draw_item(batch, &stack, x, y);

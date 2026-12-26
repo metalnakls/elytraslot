@@ -1,9 +1,4 @@
-// Every tick: the bay refills from its config file once it is empty — the
-// file is the durable copy (the bay survives restarts and deaths, because
-// the elytra it holds is not part of the world's inventory). A missing or
-// junk file answers None and clears nothing: the live bay is never taken
-// away by a file that cannot be read.
-//
+// Each local save owns its slot. Clear deferred input when changing worlds.
 // Then the store a press on the slot deferred runs here, where the
 // exclusive game is: the press hook only reads the game (a carried stack
 // starts the game's quick-craft drag before the click fallback, so the
@@ -51,11 +46,7 @@ fn elytra_slot_tick(game: &mut crate::game::Game<'_>) {
         }
     }
 
-    if elytra_slot::held().is_none() && elytra_slot::setting_on(elytra_slot::file_setting) {
-        if let Some(stack) = elytra_slot::load_bay() {
-            elytra_slot::set(Some(stack));
-        }
-    }
+    elytra_slot::select_world(game.remote.is_none().then_some(game.world_root.as_path()));
     if !elytra_slot::take_deferred_store() {
         return;
     }

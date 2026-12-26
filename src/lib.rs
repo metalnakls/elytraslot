@@ -207,10 +207,6 @@ pub fn save_bay_in(dir: &std::path::Path, stack: Option<&SlotStack>) -> Result<(
     saved
 }
 
-/// Saves the bay in the mod's own data folder, verified.
-pub fn save_bay(stack: Option<&SlotStack>) -> Result<(), String> {
-    save_bay_in(&data_dir(), stack)
-}
 
 /// The bay as the file under `dir` holds it; a missing or junk file is None.
 /// Never an error: an unloadable file must not take the bay away from the
@@ -220,9 +216,29 @@ pub fn load_bay_in(dir: &std::path::Path) -> Option<SlotStack> {
     bay_of(&text)
 }
 
-/// The bay as the mod's own data folder holds it.
-pub fn load_bay() -> Option<SlotStack> {
-    load_bay_in(&data_dir())
+// Local inventory belongs to the save. The enabled setting stays global.
+thread_local! {
+    static WORLD: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
+
+pub fn select_world(root: Option<&std::path::Path>) {
+    let root = root.filter(|p| !p.as_os_str().is_empty());
+    WORLD.with(|current| {
+        let mut current = current.borrow_mut();
+        if current.as_deref() != root {
+            take_deferred_store();
+            set(root.and_then(|p| load_bay_in(&p.join(ID))));
+            *current = root.map(std::path::Path::to_owned);
+        }
+    });
+}
+
+pub fn save_bay(stack: Option<&SlotStack>) -> Result<(), String> {
+    WORLD.with(|current| {
+        let current = current.borrow();
+        let root = current.as_ref().ok_or("No local world")?;
+        save_bay_in(&root.join(ID), stack)
+    })
 }
 
 /// Whether the mod is on, from the setting file a getter reads. A missing
