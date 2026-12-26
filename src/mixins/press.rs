@@ -52,7 +52,7 @@ fn elytra_slot_press(
     };
     let batch = horizon_client::hud::HudBatch::new(size, game.settings.gui_scale_inputs());
     let origin = game.inventory_origin(&batch);
-    if !elytra_slot::over_slot(game.cursor, origin) {
+    if !elytra_slot::over_slot(game.cursor.input(), origin) {
         return core::ops::ControlFlow::Continue(());
     }
     *canceled = true;

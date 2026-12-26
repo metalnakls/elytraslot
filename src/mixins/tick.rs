@@ -20,7 +20,7 @@ fn elytra_slot_tick(game: &mut crate::game::Game<'_>) {
                 .map(|(id, level)| (std::sync::Arc::from(id.as_str()), *level))
                 .collect();
             data.repair_cost = s.repair;
-            stack.extra = Some(Box::new(data));
+            stack.extra = Some(std::sync::Arc::new(data));
         }
         stack
     }

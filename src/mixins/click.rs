@@ -27,7 +27,7 @@ fn elytra_slot_click(
                 .map(|(id, level)| (std::sync::Arc::from(id.as_str()), *level))
                 .collect();
             data.repair_cost = s.repair;
-            stack.extra = Some(Box::new(data));
+            stack.extra = Some(std::sync::Arc::new(data));
         }
         stack
     }
@@ -78,7 +78,7 @@ fn elytra_slot_click(
     };
     let batch = horizon_client::hud::HudBatch::new(size, game.settings.gui_scale_inputs());
     let origin = game.inventory_origin(&batch);
-    if !elytra_slot::over_slot(game.cursor, origin) {
+    if !elytra_slot::over_slot(game.cursor.input(), origin) {
         return core::ops::ControlFlow::Continue(());
     }
 

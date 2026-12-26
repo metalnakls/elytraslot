@@ -19,7 +19,7 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
                 .map(|(id, level)| (std::sync::Arc::from(id.as_str()), *level))
                 .collect();
             data.repair_cost = s.repair;
-            stack.extra = Some(Box::new(data));
+            stack.extra = Some(std::sync::Arc::new(data));
         }
         stack
     }
@@ -42,7 +42,7 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
     let origin = game.inventory_origin(batch);
     let (x, y) = (origin.0 + elytra_slot::SLOT_X, origin.1 + elytra_slot::SLOT_Y);
     let hovered = horizon_client::ui::hovered(
-        game.cursor,
+        game.cursor.input(),
         x,
         y,
         elytra_slot::SLOT_SIZE,
@@ -84,11 +84,11 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
             } else {
                 "Your chestplate stays worn beside it"
             };
-            game.native_text(batch, &name, [game.cursor.0, game.cursor.1], 0xFF_FFFF, true);
+            game.native_text(batch, &name, [game.cursor.pixel().0, game.cursor.pixel().1], 0xFF_FFFF, true);
             game.native_text(
                 batch,
                 hint,
-                [game.cursor.0, game.cursor.1 + 10.0],
+                [game.cursor.pixel().0, game.cursor.pixel().1 + 10.0],
                 0xA0_A0A0,
                 true,
             );
