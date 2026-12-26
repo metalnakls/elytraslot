@@ -10,9 +10,11 @@
 // Copyright (c) 2026 hakergeniusz. MIT.
 fn elytra_slot_press(
     game: &crate::game::Game<'_>,
+    canceled: &mut bool,
+    button: i32,
     screen: &ScreenView<'_>,
 ) -> core::ops::ControlFlow<()> {
-    if screen.id != "inventory" || screen.menu.is_some() {
+    if *canceled || !matches!(button, 0 | 1) || screen.id != "inventory" || screen.menu.is_some() {
         return core::ops::ControlFlow::Continue(());
     }
     if game.remote.is_some() {
@@ -53,6 +55,7 @@ fn elytra_slot_press(
     if !elytra_slot::over_slot(game.cursor, origin) {
         return core::ops::ControlFlow::Continue(());
     }
+    *canceled = true;
     elytra_slot::defer_store();
     core::ops::ControlFlow::Break(())
 }

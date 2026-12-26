@@ -59,6 +59,8 @@ cancellable = true
 helper = "src/mixins/press.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "self" },
+  { name = "canceled", ty = "&mut bool", value = "canceled" },
+  { name = "button", ty = "i32", value = "button" },
   { name = "screen", ty = "&ScreenView<'_>", value = "screen" },
 ]
 
