@@ -11,14 +11,8 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
         origin.0 + elytra_slot::SLOT_X,
         origin.1 + elytra_slot::SLOT_Y,
     );
-    let hovered = horizon_client::ui::hovered(
-        game.cursor.input(),
-        x,
-        y,
-        elytra_slot::SLOT_SIZE,
-        elytra_slot::SLOT_SIZE,
-    );
-    batch.sprite(&game.gui.atlas, "gui/sprites/container/slot", x, y);
+    let hovered = elytra_slot::over_slot(game.cursor.input(), origin);
+    batch.sprite(&game.gui.atlas, "gui/sprites/container/slot", x - 1.0, y - 1.0);
     // While the cursor carries a stack over the slot, the carried stack is
     // already drawn there: the slot's own content stays hidden under it.
     let show_content = !(hovered && game.carried.is_some());
@@ -29,7 +23,7 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
         } else {
             let ghost = horizon_client::items::ItemStack::new(elytra_slot::ELYTRA, 1);
             game.draw_item(batch, &ghost, x, y);
-            batch.fill(&game.gui.atlas, x + 1.0, y + 1.0, 16.0, 16.0, 0x9000_0000);
+            batch.fill(&game.gui.atlas, x, y, 16.0, 16.0, 0x9000_0000);
         }
     }
     if hovered {

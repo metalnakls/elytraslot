@@ -13,8 +13,8 @@ pub const ID: &str = "elytra_slot";
 /// The elytra: the only item the mod's slot takes.
 pub const ELYTRA: &str = "minecraft:elytra";
 
-/// The mod slot's place in the plain survival inventory, in panel-relative
-/// GUI pixels: right of the player model (`ox + 26 .. ox + 75`), above the
+/// Top-left of the item, like the armor and offhand slots. The frame
+/// extends one pixel past the item. Right of the player model (`ox + 26 .. ox + 75`), above the
 /// offhand slot at (77, 62), clear of the recipe book's button at (104, 61).
 pub const SLOT_X: f32 = 77.0;
 pub const SLOT_Y: f32 = 8.0;
@@ -122,7 +122,8 @@ pub fn plain_inventory(
 /// top left in GUI pixels).
 pub fn over_slot(cursor: (f32, f32), origin: (f32, f32)) -> bool {
     let (x, y) = (origin.0 + SLOT_X, origin.1 + SLOT_Y);
-    cursor.0 >= x && cursor.0 < x + SLOT_SIZE && cursor.1 >= y && cursor.1 < y + SLOT_SIZE
+    (x - 1.0..x - 1.0 + SLOT_SIZE).contains(&cursor.0)
+        && (y - 1.0..y - 1.0 + SLOT_SIZE).contains(&cursor.1)
 }
 
 #[derive(Default)]
@@ -160,10 +161,11 @@ mod tests {
     }
     #[test]
     fn the_slot_answers_only_over_itself() {
-        assert!(over_slot((77.0, 8.0), (0.0, 0.0)));
-        assert!(over_slot((94.9, 25.9), (0.0, 0.0)));
-        assert!(!over_slot((95.1, 8.0), (0.0, 0.0)));
-        assert!(!over_slot((77.0, 26.1), (0.0, 0.0)));
+        assert!(over_slot((76.0, 7.0), (0.0, 0.0)));
+        assert!(over_slot((93.9, 24.9), (0.0, 0.0)));
+        assert!(!over_slot((75.9, 8.0), (0.0, 0.0)));
+        assert!(!over_slot((94.0, 8.0), (0.0, 0.0)));
+        assert!(!over_slot((77.0, 25.0), (0.0, 0.0)));
         assert!(over_slot((87.0, 18.0), (10.0, 10.0)), "the origin moves it");
     }
     #[test]
