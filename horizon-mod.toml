@@ -5,7 +5,7 @@ description = "The survival inventory gains an elytra slot beside the armor row:
 authors = ["hakergeniusz"]
 license = "MIT"
 api = "0.2"
-side = "client"
+side = "both"
 capabilities = ["registries"]
 
 [native]
@@ -13,26 +13,16 @@ game = "26.4.1"
 horizon = "31b33f22bee6b66f895045de306de5b0441b0516"
 mixins = "4b21053b491513f3991272cca1898e39889de06c"
 
-# The glide check, before the game's own answer: the bay counts as worn
-# elytra (single player and LAN), so the chestplate stays worn beside it.
 [[native.mixin]]
 id = "glider"
 target = "horizon_client::game::held_items::Game<'_>::glider_worn"
-kind = "HEAD"
-cancellable = true
+kind = "RETURN"
 helper = "src/mixins/glider.rs"
 bindings = [
+  { name = "vanilla", ty = "bool", value = "$value" },
   { name = "game", ty = "&crate::game::Game<'_>", value = "self" },
 ]
 
-# A click on the survival inventory that lands on the mod's slot with an
-# EMPTY cursor: the bay's elytra comes out to the cursor as direct state
-# (single player and LAN), and the vanilla click is skipped. This hook is
-# the menu click's own fallback — a press that carries a stack never gets
-# here (the game's own press turns it into a quick-craft drag first), so
-# that case answers in the `press` mixin instead. Every empty-cursor press
-# over no engine slot reaches this hook, so the drawn slot answers like a
-# real one.
 [[native.mixin]]
 id = "click"
 target = "horizon_client::game::menu_clicks::Game<'_>::click_inventory"
@@ -44,13 +34,6 @@ bindings = [
   { name = "right", ty = "bool", value = "right" },
 ]
 
-# A press on the survival inventory that lands on the mod's slot while the
-# cursor already carries a stack: the game's own press starts a quick-craft
-# drag from it and returns early, so the click mixin never sees the press
-# and a carried elytra could never go into the bay. This hook takes the
-# press instead — no drag starts, nothing drops — and defers the store to
-# the tick, which holds the exclusive game this press-only hook may not
-# touch.
 [[native.mixin]]
 id = "press"
 target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_mouse_button_pressed_pre"
@@ -64,9 +47,6 @@ bindings = [
   { name = "screen", ty = "&ScreenView<'_>", value = "screen" },
 ]
 
-# The slot itself, drawn over the plain survival inventory, after the screen
-# has drawn its own: frame, worn elytra or dimmed ghost, hover highlight and
-# tooltip. Read-only.
 [[native.mixin]]
 id = "draw"
 target = "horizon_client::game::screen_backgrounds::Game<'_>::draw_screen_with_post_hook"
@@ -77,10 +57,6 @@ bindings = [
   { name = "batch", ty = "&mut HudBatch", value = "batch" },
 ]
 
-# Every tick: the slot's self-healing — the bay refills from its config file
-# once it is empty; the file is the durable copy — and the store a press on
-# the slot deferred, where the exclusive game is. The client_tick_pre hook
-# itself is implemented in src/lib.rs so this dispatch always runs.
 [[native.mixin]]
 id = "tick"
 target = "horizon_client::game::native_hooks::client_tick_pre::Game<'_>::native_client_tick_pre"
@@ -88,4 +64,90 @@ kind = "HEAD"
 helper = "src/mixins/tick.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+]
+
+[[native.module]]
+id = "wings"
+file = "crates/horizon-client/src/game.rs"
+name = "wings"
+source = "src/wings.rs"
+
+[[native.mixin]]
+id = "channels"
+target = "horizon_client_lib::net::common_play_channels"
+kind = "HEAD"
+helper = "src/mixins/channels.rs"
+bindings = [
+    { name = "channels", ty = "&mut Vec<String>", value = "channels" },
+]
+
+[[native.mixin]]
+id = "joined"
+target = "horizon_client::game::native_hooks::client_player_logging_in::Game<'_>::native_client_player_logging_in"
+kind = "HEAD"
+helper = "src/mixins/joined.rs"
+bindings = [
+    { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[native.mixin]]
+id = "disconnect"
+target = "horizon_client::game::native_hooks::client_services::Game<'_>::native_client_disconnecting"
+kind = "HEAD"
+helper = "src/mixins/disconnect.rs"
+bindings = [
+    { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[native.mixin]]
+id = "packet"
+target = "horizon_client::game::remote::Game<'_>::apply_packet"
+kind = "HEAD"
+helper = "src/mixins/packet.rs"
+bindings = [
+    { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+    { name = "packet", ty = "&horizon_protocol::packets::play::Clientbound", value = "&packet" },
+]
+
+[[native.mixin]]
+id = "request"
+target = "horizon_client::game::lan_actions::packets::Game<'_>::lan_guest_packet"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/request.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+    { name = "conn", ty = "u32", value = "conn" },
+    { name = "packet", ty = "&horizon_protocol::packets::play::Serverbound", value = "&packet" },
+]
+
+[[native.mixin]]
+id = "stop"
+target = "horizon_client::game::native_hooks::base::Game<'_>::native_server_stopped"
+kind = "HEAD"
+helper = "src/mixins/stop.rs"
+bindings = [
+    { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+]
+
+[[native.mixin]]
+id = "wear"
+target = "horizon_client::game::held_items::Game<'_>::wear_glider"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/wear.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+    { name = "points", ty = "u32", value = "points" },
+]
+
+[[native.mixin]]
+id = "mend"
+target = "horizon_client::game::enchant_effects::Game<'_>::mending"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/mend.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+    { name = "amount", ty = "u32", value = "amount" },
 ]

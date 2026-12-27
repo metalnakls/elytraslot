@@ -7,40 +7,15 @@
 // any screen but Playing is up, so the screen here is read off the game.
 // Copyright (c) 2026 hakergeniusz. MIT.
 fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
-    // The bay's text state as a real stack — for the draw and the tooltip.
-    fn from_text(s: &elytra_slot::SlotStack) -> horizon_client::items::ItemStack {
-        let mut stack = horizon_client::items::ItemStack::new(s.item.as_str(), s.count);
-        stack.damage = s.damage;
-        if !s.ench.is_empty() || s.repair > 0 {
-            let mut data = horizon_items::item_data::StackData::default();
-            data.enchantments = s
-                .ench
-                .iter()
-                .map(|(id, level)| (std::sync::Arc::from(id.as_str()), *level))
-                .collect();
-            data.repair_cost = s.repair;
-            stack.extra = Some(std::sync::Arc::new(data));
-        }
-        stack
-    }
-
-    if game.screen != crate::game::Screen::Inventory {
+    if !crate::game::wings::plain(game) {
         return;
     }
-    if !elytra_slot::setting_on(elytra_slot::file_setting) {
-        return;
-    }
-    if !elytra_slot::plain_inventory(
-        game.container.is_none(),
-        game.station.is_none(),
-        game.craft_size == 2,
-        game.mount_active(),
-        game.creative_tab_open(),
-    ) {
-        return;
-    }
+    let held = crate::game::wings::preview(game);
     let origin = game.inventory_origin(batch);
-    let (x, y) = (origin.0 + elytra_slot::SLOT_X, origin.1 + elytra_slot::SLOT_Y);
+    let (x, y) = (
+        origin.0 + elytra_slot::SLOT_X,
+        origin.1 + elytra_slot::SLOT_Y,
+    );
     let hovered = horizon_client::ui::hovered(
         game.cursor.input(),
         x,
@@ -52,10 +27,10 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
     // While the cursor carries a stack over the slot, the carried stack is
     // already drawn there: the slot's own content stays hidden under it.
     let show_content = !(hovered && game.carried.is_some());
-    let held = if game.remote.is_none() { elytra_slot::held() } else { None };
+
     if show_content {
-        if let Some(stack) = held.as_ref().map(from_text) {
-            game.draw_item(batch, &stack, x, y);
+        if let Some(stack) = held.as_ref() {
+            game.draw_item(batch, stack, x, y);
         } else {
             let ghost = horizon_client::items::ItemStack::new(elytra_slot::ELYTRA, 1);
             game.draw_item(batch, &ghost, x, y);
@@ -74,20 +49,25 @@ fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
             u32::MAX,
         );
         if game.carried.is_none() {
-            let held_stack = held.as_ref().map(from_text);
+            let held_stack = held;
             let name = held_stack.as_ref().map_or_else(
                 || "Elytra Slot".to_owned(),
                 |stack| horizon_client::stations::hover_name(&game.pack.names, stack),
             );
-            let hint = if game.remote.is_some() {
-                "Glides in single player and LAN"
-            } else {
-                "Your chestplate stays worn beside it"
-            };
-            game.native_text(batch, &name, [game.cursor.pixel().0, game.cursor.pixel().1], 0xFF_FFFF, true);
+            let hint = crate::game::wings::state(game)
+                .filter(|s| s.equipped)
+                .map(|s| format!("{} / {}", s.maximum.saturating_sub(s.damage), s.maximum))
+                .unwrap_or_else(|| "Your chestplate stays worn beside it".to_owned());
             game.native_text(
                 batch,
-                hint,
+                &name,
+                [game.cursor.pixel().0, game.cursor.pixel().1],
+                0xFF_FFFF,
+                true,
+            );
+            game.native_text(
+                batch,
+                &hint,
                 [game.cursor.pixel().0, game.cursor.pixel().1 + 10.0],
                 0xA0_A0A0,
                 true,
