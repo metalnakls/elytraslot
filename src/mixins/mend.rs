@@ -31,7 +31,7 @@ fn wings_mend(game: &mut crate::game::Game<'_>, amount: u32) -> core::ops::Contr
     }
     let repair = repair_from_xp(
         &ench,
-        Some(game.res.items()),
+        game.res.items(),
         &stack,
         amount,
         &mut game.world.random,
