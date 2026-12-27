@@ -2,7 +2,6 @@
 //! Upstream text decoding supports importing existing single-player wings.
 //! Copyright (c) 2026 hakergeniusz. MIT.
 
-use std::cell::RefCell;
 use std::path::PathBuf;
 
 use mod_api::Hooks;
@@ -126,23 +125,6 @@ pub fn over_slot(cursor: (f32, f32), origin: (f32, f32)) -> bool {
     cursor.0 >= x && cursor.0 < x + SLOT_SIZE && cursor.1 >= y && cursor.1 < y + SLOT_SIZE
 }
 
-thread_local! {
-    /// Whether the last press on the bay asked the tick to store the
-    /// cursor's elytra. The helpers and the tick share one game thread.
-    static DEFERRED_STORE: RefCell<bool> = const { RefCell::new(false) };
-}
-
-/// Queue the deferred store for the next tick.
-pub fn defer_store() {
-    DEFERRED_STORE.with(|plan| *plan.borrow_mut() = true);
-}
-
-/// Take the queued store, if the last press left one; a second press
-/// overwrites, it does not queue up.
-pub fn take_deferred_store() -> bool {
-    DEFERRED_STORE.with(|plan| core::mem::take(&mut *plan.borrow_mut()))
-}
-
 #[derive(Default)]
 pub struct Mod;
 
@@ -156,16 +138,6 @@ impl Hooks for Mod {
             "elytra_slot.setting.enabled",
             true,
         ));
-    }
-
-    /// Implemented as a no-op so the game always calls the
-    /// `native_client_tick_pre` dispatch the tick mixin lives in: the game
-    /// skips dispatches no mod listens to, and the mixin must run.
-    fn client_tick_pre(
-        &self,
-        _: &mut dyn mod_api::ClientHost,
-        _: &mut mod_api::ClientTickPreEvent,
-    ) {
     }
 }
 
@@ -193,20 +165,6 @@ mod tests {
         assert!(!over_slot((95.1, 8.0), (0.0, 0.0)));
         assert!(!over_slot((77.0, 26.1), (0.0, 0.0)));
         assert!(over_slot((87.0, 18.0), (10.0, 10.0)), "the origin moves it");
-    }
-    #[test]
-    fn the_deferred_store_is_taken_once() {
-        assert!(!take_deferred_store(), "no plan until a press defers one");
-        defer_store();
-        assert!(take_deferred_store());
-        assert!(!take_deferred_store(), "the tick consumes the plan");
-        defer_store();
-        defer_store();
-        assert!(
-            take_deferred_store(),
-            "a second press overwrites, not queues"
-        );
-        assert!(!take_deferred_store());
     }
     #[test]
     fn installed_means_on_until_declined() {

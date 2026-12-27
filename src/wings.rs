@@ -94,7 +94,7 @@ pub fn plain(game: &Game<'_>) -> bool {
         && enabled(game)
         && state(game).is_some()
 }
-pub fn hovered(game: &Game<'_>) -> bool {
+fn hovered(game: &Game<'_>) -> bool {
     if !plain(game) {
         return false;
     }
@@ -105,9 +105,29 @@ pub fn hovered(game: &Game<'_>) -> bool {
         [r.config.width, r.config.height],
         game.settings.gui_scale_inputs(),
     );
-    elytra_slot::over_slot(game.cursor.input(), game.inventory_origin(&b))
+    let origin = game.inventory_origin(&b);
+    if std::env::var_os("MCR_VERIFY_GAMEPLAY").is_some() {
+        let (x, y) = game.cursor.input();
+        eprintln!(
+            "Elytra Slot: panel press {:.1} {:.1}",
+            x - origin.0,
+            y - origin.1
+        );
+    }
+    elytra_slot::over_slot(game.cursor.input(), origin)
 }
-pub fn click(game: &Game<'_>) {
+pub fn press(game: &mut Game<'_>) -> bool {
+    if !hovered(game) {
+        return false;
+    }
+    if game.remote.is_some() {
+        click(game)
+    } else {
+        host_click(game)
+    }
+    true
+}
+fn click(game: &Game<'_>) {
     if game
         .carried
         .as_ref()
@@ -404,7 +424,7 @@ pub fn receive(game: &mut Game<'_>, conn: u32, packet: &S) -> bool {
     }
     consume
 }
-pub fn host_click(game: &mut Game<'_>) {
+fn host_click(game: &mut Game<'_>) {
     let Some(id) = owner(game) else { return };
     let Some(before) = stored(game, id) else {
         return;

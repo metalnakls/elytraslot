@@ -1,14 +1,10 @@
 // Copyright (c) 2026 hakergeniusz. MIT.
+// Direct inventory actions use the same button as a physical mouse press.
 fn elytra_slot_click(game: &mut crate::game::Game<'_>, right: bool) -> core::ops::ControlFlow<()> {
-    use crate::game::wings;
     use core::ops::ControlFlow::*;
-    if !wings::hovered(game) {
-        return Continue(());
-    }
-    if game.remote.is_some() {
-        wings::click(game)
+    if crate::game::wings::press(game) {
+        Break(())
     } else {
-        wings::host_click(game)
+        Continue(())
     }
-    Break(())
 }

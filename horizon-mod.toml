@@ -36,15 +36,12 @@ bindings = [
 
 [[native.mixin]]
 id = "press"
-target = "horizon_client::game::native_hooks::base::Game<'_>::native_screen_mouse_button_pressed_pre"
+target = "horizon_client::game::native_hooks::Game<'_>::native_screen_press"
 kind = "HEAD"
 cancellable = true
 helper = "src/mixins/press.rs"
 bindings = [
-  { name = "game", ty = "&crate::game::Game<'_>", value = "self" },
-  { name = "canceled", ty = "&mut bool", value = "canceled" },
-  { name = "button", ty = "i32", value = "button" },
-  { name = "screen", ty = "&ScreenView<'_>", value = "screen" },
+    { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
 
 [[native.mixin]]
@@ -59,15 +56,6 @@ helper = "src/mixins/draw.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "self" },
   { name = "batch", ty = "&mut HudBatch", value = "batch" },
-]
-
-[[native.mixin]]
-id = "tick"
-target = "horizon_client::game::native_hooks::client_tick_pre::Game<'_>::native_client_tick_pre"
-kind = "HEAD"
-helper = "src/mixins/tick.rs"
-bindings = [
-  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
 
 [[native.module]]
