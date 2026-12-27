@@ -49,8 +49,12 @@ bindings = [
 
 [[native.mixin]]
 id = "draw"
-target = "horizon_client::game::screen_backgrounds::Game<'_>::draw_screen_with_post_hook"
-kind = "HEAD"
+# Inside the inventory plane, before the carried stack and tooltips.
+target = "horizon_client::game::inventory_slots::Game<'_>::draw_inventory"
+kind = "BEFORE_CALL"
+selector = "self.draw_carried"
+ordinal = 0
+require = 1
 helper = "src/mixins/draw.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "self" },

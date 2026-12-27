@@ -1,10 +1,5 @@
-// The elytra slot, drawn over the plain survival inventory after the screen
-// has drawn its own slots: the slot frame right of the player model, the
-// bay's elytra in it — or the dimmed ghost when the bay is empty, the way
-// the armor ghosts draw — the vanilla hover highlight and a tooltip naming
-// the elytra and the bay's rules. Read-only: the click answers in its own
-// helpers. The hook is the screen draw's own frame post, which fires while
-// any screen but Playing is up, so the screen here is read off the game.
+// Draw beside the armor slots so the inventory plane transforms both
+// the item and its frame together. The cursor is already in panel space.
 // Copyright (c) 2026 hakergeniusz. MIT.
 fn elytra_slot_draw(game: &crate::game::Game<'_>, batch: &mut HudBatch) {
     if !crate::game::wings::plain(game) {
